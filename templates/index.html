@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ADCMT 7461A 上位机</title>
+<title>仪器调试中心</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='28' rx='5' fill='%23141413' stroke='%233987e5' stroke-width='2'/%3E%3Crect x='7' y='6' width='18' height='9' rx='2' fill='%233987e5'/%3E%3Ccircle cx='11' cy='22' r='2.4' fill='%23d95926'/%3E%3Ccircle cx='21' cy='22' r='2.4' fill='%23c3c2b7'/%3E%3C/svg%3E">
 <script>
   try {
@@ -12,34 +12,24 @@
   } catch (e) {}
 </script>
 <link rel="stylesheet" href="/static/style.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/lab.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/calculators.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/vendor/xterm/xterm.css">
+<link rel="stylesheet" href="/static/logic.css?v={{ asset_v }}">
+<link rel="stylesheet" href="/static/can.css?v={{ asset_v }}">
 </head>
 <body>
 
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark">7461A</span>
-    <span class="brand-text">数字万用表上位机</span>
+    <span class="brand-mark">LAB</span>
+    <span class="brand-text">仪器调试中心</span>
   </div>
+  <nav class="nav-tabs" id="navTabs" role="tablist" aria-label="仪器页面"></nav>
   <div class="topbar-right">
-    <div class="conn" id="connPill" title="连接状态">
-      <span id="statusLed" class="led offline"></span>
-      <span id="statusText">正在连接…</span>
-    </div>
-    <button id="releaseBtn" class="btn btn-ghost btn-sm release-btn" title="完全释放控制给仪器面板 (P)" disabled>
-      <svg class="ico-release" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-      <svg class="ico-resume" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      <span id="releaseText">释放控制</span>
-    </button>
-    <div id="logIndicator" class="log-indicator hidden" title="正在记录 CSV">
+    <div id="logIndicator" class="log-indicator hidden" title="万用表正在记录 CSV">
       <span class="rec-dot"></span><span>REC</span><span id="logElapsedTop" class="rec-time">00:00</span>
     </div>
-    <button id="advOpen" class="btn btn-ghost btn-sm" title="高级设置 (A)">
-      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-      高级设置
-    </button>
-    <button id="helpOpen" class="icon-btn" title="快捷键 (?)" aria-label="快捷键说明">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
-    </button>
     <button id="themeToggle" class="icon-btn" title="切换深色/浅色主题" aria-label="切换主题">
       <svg id="iconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -47,6 +37,80 @@
   </div>
 </header>
 
+<!-- ================= 总览 ================= -->
+<section id="view-hub" class="view">
+  <div class="hub">
+    <div class="hub-head">
+      <div>
+        <span class="page-kicker">调试中心</span>
+        <h1>仪器总览</h1>
+      </div>
+      <div class="btn-row"><span id="hubSummary" class="hint-inline"></span>
+        <button type="button" class="btn btn-sm" data-goto="calc">工程计算</button></div>
+    </div>
+    <div id="hubDevices" class="hub-grid"></div>
+    <div class="hub-lower">
+      <section class="card">
+        <div class="card-head"><h2>联合测量</h2><button type="button" class="btn btn-sm" data-goto="joint">打开</button></div>
+        <div id="hubJoint"></div>
+        <div class="hub-recipes">
+          <button type="button" class="recipe" data-goto="joint" data-recipe="bode">
+            <strong>频率响应（波特图）</strong>
+            <span>信号源扫频 → 示波器 CH1/CH2 测幅度与相位 → 增益/相位曲线</span>
+          </button>
+          <button type="button" class="recipe" data-goto="joint" data-recipe="sweep">
+            <strong>参数扫描</strong>
+            <span>信号源逐点改频率/幅度/偏置 → 万用表、示波器同时读数 → X-Y 曲线</span>
+          </button>
+          <button type="button" class="recipe" data-goto="joint" data-recipe="monitor">
+            <strong>同步记录</strong>
+            <span>按固定间隔同时记录万用表读数、示波器测量值、逻辑分析仪频率</span>
+          </button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>使用提示</h2></div>
+        <ul class="hub-tips">
+          <li>顶部页签切换仪器，<kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>9</kbd> 快速跳转。</li>
+          <li>示波器默认 LAN <span class="mono">192.168.6.167:5025</span>；也可在「连接设置」改用 USB。</li>
+          <li>没有实物时把连接方式切到「模拟器」即可试用全部界面；<span class="mono">LAB_SIM=1</span> 启动则全部模拟。</li>
+          <li>每台仪器都有 SCPI 终端，可直接发送命令并查看通信日志。</li>
+          <li>联合测量运行时会占用相关仪器，单台仪器页面的修改会被暂时禁止。</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="view-scope" class="view hidden"></section>
+<section id="view-awg" class="view hidden"></section>
+<section id="view-logic" class="view hidden"></section>
+<section id="view-psu" class="view hidden"></section>
+<section id="view-sdr" class="view hidden"></section>
+<section id="view-can" class="view hidden"></section>
+<section id="view-calc" class="view hidden"></section>
+<section id="view-joint" class="view hidden"></section>
+
+<!-- ================= 万用表（原 7461A 上位机） ================= -->
+<div id="view-dmm" class="view hidden">
+<div class="dev-page dmm-page">
+  <div class="devbar" id="dmmBar">
+    <span id="statusLed" class="led offline"></span>
+    <div class="devbar-main">
+      <div class="devbar-title"><strong>7461A</strong><span class="devbar-vendor" id="dmmConnText">ADCMT · USB</span></div>
+      <div class="devbar-msg" id="statusText">正在连接…</div>
+    </div>
+    <div class="devbar-actions">
+      <button id="releaseBtn" class="btn btn-ghost btn-sm release-btn" title="完全释放控制给仪器面板 (P)" disabled>
+        <svg class="ico-release" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+        <svg class="ico-resume" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span id="releaseText">释放控制</span>
+      </button>
+      <button type="button" id="advOpen" class="btn btn-ghost btn-sm" title="高级设置 (A)">高级设置</button>
+      <button type="button" id="helpOpen" class="btn btn-ghost btn-sm" title="快捷键 (?)">快捷键</button>
+      <button type="button" id="dmmReconnect" class="btn btn-sm" data-devact="toggle" data-dev="dmm" title="强制重新连接仪器">重新连接</button>
+    </div>
+  </div>
 <main class="layout">
   <div class="main-col">
 
@@ -363,11 +427,38 @@
   </aside>
 
 </main>
+</div>
+</div>
 
-<footer class="footer">
-  <span>ADCMT 7461A · USB USBTMC · ADC 命令语言</span>
-  <span id="serverInfo"></span>
-</footer>
+<!-- 连接设置 -->
+<div id="connLayer" class="modal-layer hidden">
+  <div class="modal modal-conn" role="dialog" aria-modal="true" aria-labelledby="connTitle">
+    <h3 id="connTitle">连接设置</h3>
+    <div id="connBody"></div>
+    <div class="btn-row modal-actions">
+      <button type="button" class="btn btn-ghost" data-close="connLayer">取消</button>
+      <button type="button" id="connSave" class="btn btn-primary">保存并连接</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCPI 终端 -->
+<div id="termLayer" class="modal-layer hidden">
+  <div class="modal modal-term" role="dialog" aria-modal="true" aria-labelledby="termTitle">
+    <div class="term-head">
+      <h3 id="termTitle">SCPI 终端</h3>
+      <button type="button" class="icon-btn icon-btn-sm" data-close="termLayer" aria-label="关闭">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="termLog" class="term-log" aria-live="polite"></div>
+    <div class="term-input">
+      <input id="termInput" type="text" placeholder="输入命令，例如 *IDN?   （↑↓ 历史，含 ? 的命令会读取应答）" autocomplete="off" spellcheck="false">
+      <button type="button" id="termSend" class="btn btn-primary">发送</button>
+    </div>
+    <p class="hint">日志包含本页面和后台（轮询、联合测量）发出的命令；后台轮询的状态查询不记录。</p>
+  </div>
+</div>
 
 <div id="advBackdrop" class="drawer-backdrop hidden"></div>
 <aside id="advDrawer" class="drawer hidden" aria-hidden="true" role="dialog" aria-label="高级设置">
@@ -506,6 +597,26 @@
 
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
+<script src="/static/lab.js?v={{ asset_v }}"></script>
 <script src="/static/app.js?v={{ asset_v }}"></script>
+<script src="/static/scope-decode.js?v={{ asset_v }}"></script>
+<script src="/static/scope-fft.js?v={{ asset_v }}"></script>
+<script src="/static/scope.js?v={{ asset_v }}"></script>
+<script src="/static/knob.js?v={{ asset_v }}"></script>
+<script src="/static/awg-sines.js?v={{ asset_v }}"></script>
+<script src="/static/awg-arb.js?v={{ asset_v }}"></script>
+<script src="/static/awg.js?v={{ asset_v }}"></script>
+<script src="/static/logic.js?v={{ asset_v }}"></script>
+<script src="/static/psu-program.js?v={{ asset_v }}"></script>
+<script src="/static/psu.js?v={{ asset_v }}"></script>
+<script src="/static/vendor/xterm/xterm.js"></script>
+<script src="/static/vendor/xterm/addon-fit.js"></script>
+<script src="/static/sdr-term.js?v={{ asset_v }}"></script>
+<script src="/static/sdr-vna.js?v={{ asset_v }}"></script>
+<script src="/static/sdr-scan.js?v={{ asset_v }}"></script>
+<script src="/static/sdr.js?v={{ asset_v }}"></script>
+<script src="/static/can.js?v={{ asset_v }}"></script>
+<script type="module" src="/static/calculators.js?v={{ asset_v }}"></script>
+<script src="/static/joint.js?v={{ asset_v }}"></script>
 </body>
 </html>

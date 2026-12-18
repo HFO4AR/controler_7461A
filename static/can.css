@@ -1,0 +1,67 @@
+/* CAN 分析仪页 */
+.cn-stats { padding: 12px 16px; }
+.cn-kv { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 0; align-items: flex-end; }
+.cn-kv > div { min-width: 70px; }
+.cn-kv dt { color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+.cn-kv dd { margin: 0; font-size: 15px; color: var(--ink); }
+.cn-kv .cn-load { flex: 1 1 180px; min-width: 160px; }
+.cn-kv .cn-load .progress { margin-top: 6px; }
+.cn-kv .bad, .cn-table .bad { color: var(--bad); }
+.cn-kv .warn { color: var(--warn); }
+
+.cn-tools input.cn-filter { width: 200px; flex: 0 0 auto; font-family: var(--mono); font-size: 12px; }
+.cn-tools select { width: auto; flex: 0 0 auto; }
+
+.cn-ids { max-height: 560px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.cn-empty { padding: 18px 14px; margin: 0; }
+.cn-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.cn-table th, .cn-table td { padding: 4px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.cn-table th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; z-index: 1; }
+.cn-table th:first-child, .cn-table td:first-child, .cn-table th:nth-child(2), .cn-table td:nth-child(2) { text-align: left; }
+.cn-table .cn-data { text-align: left; width: 100%; letter-spacing: 0.02em; }
+.cn-table tbody tr { cursor: pointer; }
+.cn-table tbody tr:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cn-table tr.tx td:first-child { color: var(--accent); }
+.cn-table tr.stale td { color: var(--muted); }
+.cn-data .hot { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); border-radius: 3px; transition: background 0.4s; }
+
+.cn-trace { border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); font-size: 12px; font-family: var(--mono); }
+.cn-trace-head, .cn-tr {
+  display: grid; grid-template-columns: 70px 118px 44px 82px 82px 36px minmax(0, 1fr);
+  gap: 8px; padding: 0 10px; align-items: center;
+}
+.cn-trace-head { height: 26px; color: var(--muted); font-family: inherit; font-weight: 600; border-bottom: 1px solid var(--border); background: var(--panel); border-radius: 8px 8px 0 0; }
+.cn-trace-head [data-cn-timehdr] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.cn-trace-body { position: relative; height: 520px; overflow-y: auto; }
+.cn-trace-rows { position: absolute; left: 0; right: 0; top: 0; }
+.cn-tr { height: 22px; white-space: nowrap; cursor: pointer; }
+.cn-tr > span { overflow: hidden; text-overflow: ellipsis; }
+.cn-tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cn-tr.tx { color: var(--accent); }
+.cn-tr.err { color: var(--bad); }
+
+.cn-flags, .cn-replay-opts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 2px 0 8px; font-size: 12.5px; color: var(--ink-2); }
+.cn-flags label, .cn-replay-opts label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cn-replay-opts select { width: auto; padding-top: 3px; padding-bottom: 3px; }
+.cn-per-add { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.cn-per-add .unit { align-self: center; color: var(--muted); font-size: 12px; }
+
+.cn-per { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.cn-per:last-child { border-bottom: 0; }
+.cn-per-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.cn-per-main .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-per:not(.on) .cn-per-main .mono { color: var(--muted); }
+.cn-per-sw { display: inline-flex; }
+
+.cn-dev { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.cn-dev.using strong { color: var(--good); }
+.cn-dev-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.cn-dev-main strong { font-size: 12.5px; font-weight: 600; }
+.cn-dev-main .mono { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
+.cn-logs { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
+.cn-log { display: flex; flex-direction: column; gap: 4px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.cn-log-main { display: flex; flex-direction: column; font-size: 12px; }
+.cn-log-act { display: flex; gap: 4px; }
+.cn-recdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-right: 6px; animation: cn-blink 1s steps(2) infinite; }
+@keyframes cn-blink { 50% { opacity: 0.2; } }

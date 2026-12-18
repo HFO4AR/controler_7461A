@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""ADCMT 7461A 网页上位机（Flask + SSE）。
+"""仪器调试中心（Flask + SSE）。
+
+在原 ADCMT 7461A 万用表上位机的基础上，集成：
+    鼎阳 SDS824X HD 示波器（LAN/USB）、普源 DG1022U 信号源（USB）、逻辑分析仪，
+    以及多仪器联合测量（波特图、参数扫描、同步记录）。见 center.py / api_*.py / instruments/。
 
 启动：
-    .venv/bin/python app.py                # 监听 127.0.0.1:7461
-    HOST=0.0.0.0 .venv/bin/python app.py   # 允许局域网访问
-    DMM_SIM=1 .venv/bin/python app.py      # 无硬件模拟器
+    .venv/bin/python app.py                       # 监听 127.0.0.1:7461
+    HOST=0.0.0.0 .venv/bin/python app.py          # 允许局域网访问
+    DMM_SIM=1 .venv/bin/python app.py             # 万用表用模拟器
+    LAB_SIM=1 .venv/bin/python app.py             # 示波器/信号源/逻辑分析仪都用模拟器
 """
 
 from __future__ import annotations
@@ -26,7 +31,15 @@ from pathlib import Path
 
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
+import api_center
+import api_joint
+import api_logic
+import api_can
+import api_psu
+import api_sdr
 import dmm7461a
+from center import DeviceCenter
+from instruments.base import InstrumentError
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -36,6 +49,7 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 PORT = int(os.environ.get("PORT", "7461"))
 HOST = os.environ.get("HOST", "127.0.0.1")
 SIM = os.environ.get("DMM_SIM", "") == "1"
+LAB_SIM = os.environ.get("LAB_SIM", "") == "1"
 RING_SIZE = 30000
 LOG_NAME_RE = re.compile(r"^7461A_\d{8}_\d{6}\.csv$")
 SHUNT_MIN = 1e-6
@@ -46,7 +60,18 @@ logging.basicConfig(level=logging.INFO,
 LOG = logging.getLogger("app")
 
 app = Flask(__name__)
+# 模板修改后立即生效：静态资源版本号按文件修改时间变化，模板若仍用缓存会出现新 JS 配旧 HTML
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+app.jinja_env.auto_reload = True
 app.json.ensure_ascii = False
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024   # 逻辑分析仪导入文件上限
+app.register_blueprint(api_center.bp)
+app.register_blueprint(api_logic.bp)
+app.register_blueprint(api_joint.bp)
+app.register_blueprint(api_psu.bp)
+app.register_blueprint(api_sdr.bp)
+app.register_blueprint(api_can.bp)
+app.register_blueprint(__import__("api_logic_query").bp)   # 逻辑分析仪：查询 / 文件格式 / 配置 / 解码器中文名
 
 UNIT_LABEL = {"V": "V", "A": "A", "OHM": "Ω", "Hz": "Hz"}
 
@@ -546,11 +571,10 @@ class Hub:
         return (mode, round(float(shunt), 12) if shunt else shunt, function, unit)
 
     def _reset_context(self, unit, reason: str = ""):
+        self._flush_samples_locked()
         self.context_id += 1
-        self.samples.clear()
         self._rate_times.clear()
         self._ext_cache = None
-        self._pending_samples.clear()
         self.stats.reset(unit, self.context_id)
         LOG.info("测量上下文切换 #%s %s", self.context_id, reason)
 
@@ -758,7 +782,7 @@ class Hub:
         with self.lock:
             cutoff = time.time() - 60
             samples = [s for s in self.samples
-                       if s["ctx"] == self.context_id and s["t"] >= cutoff]
+                       if s["t"] >= cutoff]
             payload = self.state()
             payload["samples"] = samples
             payload["context_id"] = self.context_id
@@ -769,8 +793,8 @@ class Hub:
             if seconds and seconds > 0:
                 cutoff = time.time() - seconds
                 return [s for s in self.samples
-                        if s["ctx"] == self.context_id and s["t"] >= cutoff]
-            return [s for s in self.samples if s["ctx"] == self.context_id]
+                        if s["t"] >= cutoff]
+            return list(self.samples)
 
     def reset_stats(self):
         with self.lock:
@@ -900,11 +924,73 @@ def _api_error(message: str, code: str = "error", status: int = 400):
 # ---------------------------------------------------------------------------
 _hub: Hub | None = None
 _dmm = None
+_center: DeviceCenter | None = None
 
 
-def build(sim: bool | None = None) -> Flask:
-    global _hub, _dmm
+class DmmAdapter:
+    """让调试中心（总览页、联合测量）以统一方式使用 7461A。"""
+
+    def status(self) -> dict:
+        h = hub()
+        dev = h.dmm.status_snapshot() if h.dmm else {}
+        with h.lock:
+            latest = h.samples[-1] if h.samples else None
+        reading = None
+        if latest:
+            if latest.get("ol"):
+                reading = "OL"
+            elif latest.get("d") is not None:
+                reading = f"{latest['d']:.7g} {latest.get('u') or ''}".strip()
+        released = bool(h.dmm and getattr(h.dmm, "released", False))
+        return {
+            "id": "dmm", "kind": "dmm", "vendor": "ADCMT", "model": "7461A", "title": "万用表",
+            "state": dev.get("state", "offline"), "message": dev.get("message", ""),
+            "idn": dev.get("idn") or "", "warning": "",
+            "conn": {"type": "sim" if h.sim else "usb", "usb_path": dev.get("device", "")},
+            "conn_types": ["usb"], "connected_at": None, "sim": h.sim,
+            "device_path": "模拟器" if h.sim else f"USB {dev.get('device', '')}",
+            "reading": reading, "busy": None,
+            "extra": {"function": dev.get("function"), "function_label": dev.get("function_label"),
+                      "released": released},
+        }
+
+    def reconnect(self) -> dict:
+        h = hub()
+        if h.dmm is None:
+            raise InstrumentError("万用表驱动未启动", "offline")
+        h.dmm.force_reconnect()
+        return self.status()
+
+    def set_function(self, name: str) -> dict:
+        """联合测量用：切换测量功能（DCV / DCI …），等待新功能的样本。"""
+        h = hub()
+        if h.dmm is None:
+            raise InstrumentError("万用表驱动未启动", "offline")
+        snap = h.dmm.snapshot() if hasattr(h.dmm, "snapshot") else {}
+        if (snap.get("function") or "").upper() == name.upper():
+            return self.status()
+        try:
+            h.dmm.set_function(name)
+        except (ValueError, RuntimeError, OSError) as exc:
+            raise InstrumentError(f"万用表切换到 {name} 失败：{exc}", "io_error") from exc
+        time.sleep(0.6)
+        return self.status()
+
+    def measure(self, count: int = 3, timeout: float = 10.0) -> dict:
+        """等待 count 个新样本并取平均（OL 样本不计入）。"""
+        samples, _timed_out = _wait_samples(_latest_seq(), count, None, timeout)
+        values = [s["d"] for s in samples if not s.get("ol") and s.get("d") is not None]
+        if not values:
+            raise InstrumentError("万用表没有有效读数（未连接、OL 或触发等待中）", "timeout")
+        summary = _agent_summary(values, len(samples) - len(values), samples[-1].get("u"))
+        return {"value": summary["mean"], "unit": summary["unit"], "n": summary["n"],
+                "std": summary["std"], "function": samples[-1].get("fn")}
+
+
+def build(sim: bool | None = None, lab_sim: bool | None = None) -> Flask:
+    global _hub, _dmm, _center
     sim = SIM if sim is None else sim
+    lab_sim = LAB_SIM if lab_sim is None else lab_sim
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     hub = Hub(sim=sim)
@@ -916,12 +1002,21 @@ def build(sim: bool | None = None) -> Flask:
     hub.attach(dmm)
     _hub, _dmm = hub, dmm
     dmm.start()
+    _center = DeviceCenter(DATA_DIR, DmmAdapter(), lab_sim=lab_sim)
+    api_center.set_center(_center)
+    _center.start()
     atexit.register(shutdown)
     return app
 
 
 def shutdown():
-    global _dmm
+    global _dmm, _center
+    if _center is not None:
+        try:
+            _center.stop()
+        except Exception:
+            LOG.exception("停止调试中心失败")
+        _center = None
     if _dmm is not None:
         try:
             _dmm.stop()
@@ -945,7 +1040,11 @@ def _asset_version() -> str:
     """静态资源版本号（取 CSS/JS 修改时间），避免浏览器混用新旧前端文件。"""
     static = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
     stamps = []
-    for name in ("app.js", "style.css"):
+    for name in ("app.js", "style.css", "lab.js", "lab.css", "scope.js", "awg.js",
+                 "logic.js", "logic.css", "joint.js", "scope-decode.js", "psu.js", "psu-program.js", "awg-arb.js", "sdr.js", "sdr-term.js", "sdr-vna.js", "sdr-scan.js", "scope-fft.js", "can.js", "can.css",
+                 "calculators.js", "electronics.mjs", "calculator-catalog.mjs", "engineering-catalog.mjs",
+                 "engineering-dynamics.mjs", "control-design.mjs", "smith-match.mjs",
+                 "smith-workbench.mjs", "calc-explorer.mjs", "calc-circuits.mjs", "plot-export.mjs", "calculators.css"):
         try:
             stamps.append(int(os.path.getmtime(os.path.join(static, name))))
         except OSError:
@@ -969,6 +1068,7 @@ def api_health():
         "sim": h.sim,
         "uptime": time.time() - h.started_at,
         "device_state": h.dmm.status_snapshot().get("state") if h.dmm else None,
+        "devices": {d["id"]: d["state"] for d in _center.device_list()} if _center else {},
     })
 
 
@@ -2127,16 +2227,42 @@ def api_agent_setup():
 # ---------------------------------------------------------------------------
 # 入口
 # ---------------------------------------------------------------------------
+def _install_signal_handlers():
+    """终端 Ctrl+C 与 kill（SIGTERM）都走同一条退出路径：先释放仪器再退出。
+
+    从脚本后台启动的进程会继承“忽略 SIGINT”，这里显式恢复。
+    """
+    import signal
+
+    def _stop(signum, _frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGINT, _stop)
+    signal.signal(signal.SIGTERM, _stop)
+
+
 def main():
-    build(SIM)
-    print(f"ADCMT 7461A 上位机: http://{HOST}:{PORT}  (模拟器={SIM})")
+    _install_signal_handlers()
+    build(SIM, LAB_SIM)
+    print(f"仪器调试中心: http://{HOST}:{PORT}  (万用表模拟={SIM}, 其它仪器全部模拟={LAB_SIM})")
+    code = 0
     try:
         app.run(host=HOST, port=PORT, threaded=True, use_reloader=False, debug=False)
+    except KeyboardInterrupt:
+        pass
     except OSError as exc:
         print(f"启动失败：端口 {PORT} 可能被占用（{exc}）")
-        raise
+        code = 1
     finally:
-        shutdown()
+        print("\n正在退出：释放仪器…", flush=True)
+        # 释放仪器（示波器退出远程、断开连接）最多等 5 秒，然后无论如何退出，
+        # 避免某个仪器连接或后台线程卡住导致 Ctrl+C 退不出去
+        t = threading.Thread(target=shutdown, name="shutdown", daemon=True)
+        t.start()
+        t.join(5.0)
+        if t.is_alive():
+            print("释放仪器超时，强制退出")
+        logging.shutdown()
+        os._exit(code)
 
 
 if __name__ == "__main__":

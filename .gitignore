@@ -6,6 +6,17 @@ __pycache__/
 # Runtime data
 data/settings.json
 data/logs/*.csv
+data/devices.json
+data/joint/
+data/can/
+data/sdr/
+data/gpd3303s_soft_off.json
+data/app.log
 
 # OS / editor
 .DS_Store
+
+# DSView 源码与编译产物（tools/fetch_dsview.sh / tools/build_dslogic.sh 生成）
+third_party/
+native/build/
+native/res/

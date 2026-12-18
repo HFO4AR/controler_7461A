@@ -1,0 +1,992 @@
+{
+ "decoders": {
+  "0:i2c": {
+   "channels": {
+    "scl": "串行时钟线",
+    "sda": "串行数据线"
+   },
+   "options": {
+    "address_format": "显示从机地址格式"
+   }
+  },
+  "0:spi": {
+   "channels": {
+    "clk": "时钟",
+    "cs": "片选",
+    "miso": "主入从出",
+    "mosi": "主出从入"
+   },
+   "options": {
+    "bitorder": "位序",
+    "cpha": "时钟相位(CPHA)",
+    "cpol": "时钟极性(CPOL)",
+    "cs_polarity": "片选极性",
+    "wordsize": "字长"
+   }
+  },
+  "0:uart": {
+   "channels": {
+    "rxtx": "UART信号线"
+   },
+   "options": {
+    "anno_startstop": "显示起/停?",
+    "baudrate": "波特率",
+    "bit_order": "位序",
+    "format": "数据格式",
+    "invert": "反转信号？",
+    "num_data_bits": "数据位数",
+    "num_stop_bits": "停止位",
+    "parity_check": "是否校验？",
+    "parity_type": "校验方式"
+   }
+  },
+  "1:i2c": {
+   "channels": {
+    "scl": "串行时钟线",
+    "sda": "串行数据线"
+   },
+   "options": {
+    "address_format": "显示从机地址格式"
+   }
+  },
+  "1:spi": {
+   "channels": {
+    "clk": "时钟",
+    "cs": "片选",
+    "miso": "主入从出",
+    "mosi": "主出从入"
+   },
+   "options": {
+    "bitorder": "位序",
+    "cpha": "时钟相位(CPHA)",
+    "cpol": "时钟极性(CPOL)",
+    "cs_polarity": "片选极性",
+    "frame": "帧解码",
+    "wordsize": "字长"
+   }
+  },
+  "1:uart": {
+   "channels": {
+    "rxtx": "UART信号线"
+   },
+   "options": {
+    "anno_startstop": "显示起/停?",
+    "baudrate": "波特率",
+    "bit_order": "位序",
+    "format": "数据格式",
+    "invert": "反转信号?",
+    "num_data_bits": "数据位",
+    "num_stop_bits": "停止位",
+    "parity_check": "是否校验?",
+    "parity_type": "校验方式"
+   }
+  },
+  "C2": {
+   "channels": {
+    "c2ck": "时钟",
+    "c2d": "数据"
+   },
+   "options": {}
+  },
+  "MIPI_DSI": {
+   "channels": {
+    "D0N": "LP数据0负",
+    "D0P": "LP数据0正"
+   },
+   "options": {}
+  },
+  "ac97": {
+   "channels": {
+    "clk": "数据位时钟",
+    "in": "数据输入",
+    "out": "数据输出",
+    "rst": "复位线",
+    "sync": "帧同步"
+   },
+   "options": {}
+  },
+  "ad79x0": {
+   "channels": {},
+   "options": {
+    "vref": "参考电压(V)"
+   }
+  },
+  "am230x": {
+   "channels": {
+    "sda": "单线串行数据线"
+   },
+   "options": {
+    "device": "设备类型"
+   }
+  },
+  "amulet_ascii": {
+   "channels": {},
+   "options": {
+    "ms_chan": "主机->从机 通道",
+    "sm_chan": "从机->主机 通道"
+   }
+  },
+  "arm_etmv3": {
+   "channels": {},
+   "options": {
+    "branch_enc": "分支编码",
+    "elffile": "elf路径",
+    "objdump": "反汇编路径",
+    "objdump_opts": "反汇编选项"
+   }
+  },
+  "arm_itm": {
+   "channels": {},
+   "options": {
+    "elffile": "elf路径",
+    "objdump": "反汇编路径",
+    "objdump_opts": "反汇编选项"
+   }
+  },
+  "arm_tpiu": {
+   "channels": {},
+   "options": {
+    "stream": "流索引",
+    "sync_offset": "起始同步偏移"
+   }
+  },
+  "aud": {
+   "channels": {
+    "audata0": "AUD数据线0",
+    "audata1": "AUD数据线1",
+    "audata2": "AUD数据线2",
+    "audata3": "AUD数据线3",
+    "audck": "AUD时钟",
+    "naudsync": "AUD同步"
+   },
+   "options": {}
+  },
+  "avr_pdi": {
+   "channels": {
+    "data": "PDI数据",
+    "reset": "复位/PDI时钟"
+   },
+   "options": {}
+  },
+  "caliper": {
+   "channels": {
+    "clk": "串行时钟线",
+    "data": "串行数据线"
+   },
+   "options": {
+    "changes": "仅关注变化",
+    "timeout_ms": "数据包超时(毫秒),0表示禁用 ",
+    "unit": "转换单位"
+   }
+  },
+  "can": {
+   "channels": {
+    "can_rx": "CAN信号"
+   },
+   "options": {
+    "bitrate": "波特率",
+    "sample_point": "采样点(%d)"
+   }
+  },
+  "can-fd": {
+   "channels": {
+    "can_rx": "CAN信号"
+   },
+   "options": {
+    "fast_bitrate": "高波特率",
+    "nominal_bitrate": "低波特率",
+    "sample_point": "采样点(%d)"
+   }
+  },
+  "cec": {
+   "channels": {
+    "cec": "CEC信号"
+   },
+   "options": {}
+  },
+  "cjtag_oscan1": {
+   "channels": {
+    "rtck": "返回时钟信号",
+    "srst": "系统复位",
+    "tck": "测试时钟",
+    "tdi": "测试数据输入",
+    "tdo": "测试数据输出",
+    "tms": "测试模式选择",
+    "trst": "测试复位"
+   },
+   "options": {}
+  },
+  "counter": {
+   "channels": {
+    "data": "数据线",
+    "reset": "复位线"
+   },
+   "options": {
+    "data_edge": "计数边沿(数据)",
+    "dead_cycles": "忽视重置后的边沿数",
+    "divider": "字计数长度(字宽)",
+    "edge_off": "重置后的边沿计数器值",
+    "reset_edge": "清除（重置）计数器的边沿",
+    "start_with_reset": "假设解码从重置开始",
+    "word_off": "重置后的字计数器值"
+   }
+  },
+  "dali": {
+   "channels": {
+    "dali": "DALI数据线"
+   },
+   "options": {
+    "polarity": "极性"
+   }
+  },
+  "dcf77": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {}
+  },
+  "dmx512": {
+   "channels": {
+    "dmx": "DMX数据线"
+   },
+   "options": {
+    "invert": "反转信号?"
+   }
+  },
+  "dsi": {
+   "channels": {
+    "dsi": "DSI数据线"
+   },
+   "options": {
+    "polarity": "极性"
+   }
+  },
+  "eeprom24xx": {
+   "channels": {},
+   "options": {
+    "addr_counter": "初始地址计数器值",
+    "chip": "片选"
+   }
+  },
+  "eeprom93xx": {
+   "channels": {},
+   "options": {
+    "addresssize": "地址大小",
+    "wordsize": "字大小"
+   }
+  },
+  "em4100": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "coilfreq": "工作频率",
+    "datarate": "传输速率",
+    "polarity": "极性"
+   }
+  },
+  "em4305": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "coilfreq": "工作频率",
+    "em4100_decode": "EM4100解码器",
+    "first_field_stop": "第一字段停止位最小值",
+    "w_gap": "写间隔最小值",
+    "w_one_max": "写1最大值",
+    "w_zero_off_max": "写0关闭最大值",
+    "w_zero_on_min": "写0起始最小值"
+   }
+  },
+  "eth_auto_negotiation": {
+   "channels": {
+    "dp": "ETH TX+信号"
+   },
+   "options": {}
+  },
+  "flexray": {
+   "channels": {
+    "channel": "FlexRay通道"
+   },
+   "options": {
+    "bitrate": "波特率(bit/s)",
+    "channel_type": "通道类型"
+   }
+  },
+  "fsi": {
+   "channels": {
+    "clock": "时钟",
+    "data": "数据(帧)"
+   },
+   "options": {}
+  },
+  "gpib": {
+   "channels": {
+    "atn": "注意",
+    "dav": "数据有效",
+    "dio1": "数据位1",
+    "dio2": "数据位2",
+    "dio3": "数据位3",
+    "dio4": "数据位4",
+    "dio5": "数据位5",
+    "dio6": "数据位6",
+    "dio7": "数据位7",
+    "dio8": "数据位8",
+    "eoi": "结束或标识",
+    "ifc": "接口清除",
+    "ndac": "接收到非数据",
+    "nrfd": "数据未准备好",
+    "ren": "远程使能",
+    "srq": "服务请求"
+   },
+   "options": {}
+  },
+  "graycode": {
+   "channels": {},
+   "options": {
+    "avg_period": "平均周期",
+    "edges": "跳变沿"
+   }
+  },
+  "guess_bitrate": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {}
+  },
+  "i2cfilter": {
+   "channels": {},
+   "options": {
+    "address": "从I²C流中筛选出地址",
+    "direction": "过滤器的方向"
+   }
+  },
+  "i2s": {
+   "channels": {
+    "sck": "位时钟线",
+    "sd": "串行数据线",
+    "ws": "字时钟线"
+   },
+   "options": {
+    "bit_align": "位对齐",
+    "bit_shift": "移位",
+    "bitorder": "位序",
+    "clk_edge": "SCK有效边沿",
+    "wordsize": "字长",
+    "ws_polarity": "WS极性"
+   }
+  },
+  "iec": {
+   "channels": {
+    "atn": "注意",
+    "clk": "时钟",
+    "data": "数据I/O",
+    "srq": "服务请求"
+   },
+   "options": {}
+  },
+  "ieee488": {
+   "channels": {
+    "atn": "注意",
+    "clk": "串行时钟",
+    "dav": "数据有效",
+    "dio1": "数据位1/串行数据",
+    "dio2": "数据位2",
+    "dio3": "数据位3",
+    "dio4": "数据位4",
+    "dio5": "数据位5",
+    "dio6": "数据位6",
+    "dio7": "数据位7",
+    "dio8": "数据位8",
+    "eoi": "结束或标识",
+    "ifc": "接口清零",
+    "ndac": "接收到非数据",
+    "nrfd": "数据未准备好",
+    "ren": "远程使能",
+    "srq": "服务请求"
+   },
+   "options": {
+    "delim": "有效载荷数据分隔符",
+    "iec_periph": "解码Commodore IEC总线外围设备详细信息"
+   }
+  },
+  "ir_irmp": {
+   "channels": {
+    "ir": "数据线"
+   },
+   "options": {
+    "polarity": "极性"
+   }
+  },
+  "ir_nec": {
+   "channels": {
+    "ir": "数据线"
+   },
+   "options": {
+    "cd_freq": "载波频率",
+    "polarity": "极性"
+   }
+  },
+  "ir_rc5": {
+   "channels": {
+    "ir": "极性"
+   },
+   "options": {
+    "polarity": "极性",
+    "protocol": "协议类型"
+   }
+  },
+  "ir_rc6": {
+   "channels": {
+    "ir": "IR数据线"
+   },
+   "options": {
+    "polarity": "极性"
+   }
+  },
+  "ir_sirc": {
+   "channels": {
+    "ir": "IR数据线"
+   },
+   "options": {
+    "polarity": "极性"
+   }
+  },
+  "jitter": {
+   "channels": {
+    "clk": "时钟参考",
+    "sig": "被测信号"
+   },
+   "options": {
+    "clk_polarity": "时钟边沿极性",
+    "sig_polarity": "被测信号的边沿极性"
+   }
+  },
+  "jtag": {
+   "channels": {
+    "rtck": "返回时钟信号",
+    "srst": "系统复位",
+    "tck": "测试时钟",
+    "tdi": "测试数据输入",
+    "tdo": "测试数据输出",
+    "tms": "测试模式选择",
+    "trst": "测试复位"
+   },
+   "options": {}
+  },
+  "lfast": {
+   "channels": {
+    "data": "TXP或RXP"
+   },
+   "options": {}
+  },
+  "lin": {
+   "channels": {},
+   "options": {
+    "version": "协议版本"
+   }
+  },
+  "lm75": {
+   "channels": {},
+   "options": {
+    "resolution": "分辨率（位）",
+    "sensor": "传感器类型"
+   }
+  },
+  "lpc": {
+   "channels": {
+    "clkrun": "时钟运行",
+    "lad0": "地址/控制/数据线 0",
+    "lad1": "地址/控制/数据线 1",
+    "lad2": "地址/控制/数据线 2",
+    "lad3": "地址/控制/数据线 3",
+    "lclk": "时钟",
+    "ldrq": "编码的DMA/总线主请求",
+    "lframe": "帧",
+    "lpcpd": "掉电",
+    "lpme": "LPC电源管理事件",
+    "lreset": "复位",
+    "lsmi": "系统管理中断",
+    "serirq": "串行中断请求"
+   },
+   "options": {}
+  },
+  "ltc242x": {
+   "channels": {},
+   "options": {
+    "vref": "参考电压(V)"
+   }
+  },
+  "ltc26x7": {
+   "channels": {},
+   "options": {
+    "chip": "片选",
+    "vref": "参考电压(V)"
+   }
+  },
+  "maple_bus": {
+   "channels": {
+    "sdcka": "数据/时钟线 A",
+    "sdckb": "数据/时钟线 B"
+   },
+   "options": {}
+  },
+  "mcs48": {
+   "channels": {
+    "ale": "地址锁存使能",
+    "psen": "程序存储使能"
+   },
+   "options": {}
+  },
+  "mdio": {
+   "channels": {
+    "mdc": "时钟",
+    "mdio": "数据"
+   },
+   "options": {
+    "read_edge": "读取边沿",
+    "show_debug_bits": "显示调试位"
+   }
+  },
+  "microwire": {
+   "channels": {
+    "cs": "片选",
+    "si": "从机输入",
+    "sk": "时钟",
+    "so": "从机输出"
+   },
+   "options": {}
+  },
+  "miller": {
+   "channels": {
+    "data": "数据信号"
+   },
+   "options": {
+    "baudrate": "波特率",
+    "edge": "边沿"
+   }
+  },
+  "mipi_rffe": {
+   "channels": {
+    "sclk": "串行时钟线",
+    "sdata": "串行数据线"
+   },
+   "options": {
+    "error_display": "错误显示选项"
+   }
+  },
+  "morse": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "timeunit": "时间单位"
+   }
+  },
+  "nes_gamepad": {
+   "channels": {},
+   "options": {
+    "variant": "Gamepad变体"
+   }
+  },
+  "nrf24l01": {
+   "channels": {},
+   "options": {
+    "chip": "芯片类型"
+   }
+  },
+  "numbers_and_state": {
+   "channels": {
+    "clk": "时钟"
+   },
+   "options": {
+    "clkedge": "时钟沿",
+    "count": "总比特计数",
+    "format": "数据格式",
+    "fracbits": "分数位计数",
+    "interp": "解释格式",
+    "mapping": "枚举到文本映射文件"
+   }
+  },
+  "onewire_link": {
+   "channels": {
+    "owr": "1-Wire 信号线"
+   },
+   "options": {
+    "overdrive": "以高速模式开始"
+   }
+  },
+  "ook": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "decodeas": "解码类型",
+    "diffmanvar": "起始传输位",
+    "invert": "反转数据",
+    "preamble": "前置码",
+    "preamlen": "过滤器长度 "
+   }
+  },
+  "ook_oregon": {
+   "channels": {},
+   "options": {
+    "unknown": "未知类型"
+   }
+  },
+  "ook_vis": {
+   "channels": {},
+   "options": {
+    "displayas": "显示为",
+    "refsample": "比较",
+    "synclen": "同步长度",
+    "syncoffset": "同步偏移"
+   }
+  },
+  "parallel": {
+   "channels": {},
+   "options": {
+    "clock_edge": "采样时钟边沿",
+    "endianness": "数据结尾",
+    "wordsize": "数据字大小（总线周期数）"
+   }
+  },
+  "pjdl": {
+   "channels": {
+    "data": "单线数据"
+   },
+   "options": {
+    "idle_add_us": "增加空闲时间（us）",
+    "mode": "通信模式"
+   }
+  },
+  "ps2": {
+   "channels": {
+    "clk": "时钟线",
+    "data": "数据线"
+   },
+   "options": {
+    "DtoH_Clock": "设备到主机时钟",
+    "HtoD_Clock": "主机到设备时钟"
+   }
+  },
+  "pwm": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "polarity": "极性"
+   }
+  },
+  "pxx1": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {}
+  },
+  "qi": {
+   "channels": {
+    "qi": "解调后的Qi信号"
+   },
+   "options": {}
+  },
+  "qspi": {
+   "channels": {
+    "clk": "时钟线",
+    "cs": "片选",
+    "io0": "数据I/O 0",
+    "io1": "数据I/O 1",
+    "io2": "数据I/O 2",
+    "io3": "数据I/O 3"
+   },
+   "options": {
+    "bitorder": "位序",
+    "cpha": "时钟相位(CPHA)",
+    "cpol": "时钟极性(CPOL)",
+    "cs_polarity": "片选极性",
+    "wordsize": "字长"
+   }
+  },
+  "rc_encode": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "remote": "遥控"
+   }
+  },
+  "rgb_led_ws281x": {
+   "channels": {
+    "din": "DIN数据线"
+   },
+   "options": {
+    "default_color_order": "默认颜色顺序",
+    "polarity": "极性",
+    "view_color_order": "视图颜色顺序"
+   }
+  },
+  "sae_j1850_vpw": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {}
+  },
+  "sda2506": {
+   "channels": {
+    "ce": "芯片使能",
+    "clk": "时钟",
+    "d": "数据"
+   },
+   "options": {}
+  },
+  "sdcard_sd": {
+   "channels": {
+    "clk": "时钟",
+    "cmd": "命令",
+    "dat0": "数据引脚 0",
+    "dat1": "数据引脚 1",
+    "dat2": "数据引脚 2",
+    "dat3": "数据引脚 3"
+   },
+   "options": {}
+  },
+  "sdq": {
+   "channels": {
+    "sdq": "单线SDQ数据线"
+   },
+   "options": {
+    "bitrate": "波特率"
+   }
+  },
+  "seven_segment": {
+   "channels": {
+    "a": "A段",
+    "b": "B段",
+    "c": "C段",
+    "d": "D段",
+    "dp": "小数点",
+    "e": "E段",
+    "f": "F段",
+    "g": "G段"
+   },
+   "options": {
+    "polarity": "预期极性"
+   }
+  },
+  "signature": {
+   "channels": {
+    "clk": "时钟通道",
+    "data": "数据通道",
+    "start": "起始通道",
+    "stop": "停止通道"
+   },
+   "options": {
+    "annbits": "启用位注释",
+    "clk_edge": "时钟边沿极性",
+    "start_edge": "起始边沿极性",
+    "stop_edge": "停止边沿极性"
+   }
+  },
+  "sle44xx": {
+   "channels": {
+    "clk": "时钟线",
+    "io": "I/O数据线",
+    "rst": "复位线"
+   },
+   "options": {}
+  },
+  "smart_qspi": {
+   "channels": {
+    "clk": "时钟线",
+    "cs": "片选",
+    "io0": "数据I/O 0",
+    "io1": "数据I/O 1",
+    "io2": "数据I/O 2",
+    "io3": "数据I/O 3"
+   },
+   "options": {
+    "bitorder": "位序",
+    "cpha": "时钟相位(CPHA)",
+    "cpol": "时钟极性(CPOL)",
+    "cs_polarity": "片选极性"
+   }
+  },
+  "spdif": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {}
+  },
+  "spi_tpm": {
+   "channels": {},
+   "options": {
+    "tpm_version": "TPM版本为1.2或2.0"
+   }
+  },
+  "spiflash": {
+   "channels": {},
+   "options": {
+    "chip": "芯片",
+    "format": "数据格式"
+   }
+  },
+  "ssi32": {
+   "channels": {},
+   "options": {
+    "msgsize": "消息大小"
+   }
+  },
+  "st7735": {
+   "channels": {
+    "clk": "时钟",
+    "cs": "片选",
+    "dc": "数据或命令",
+    "mosi": "主出从入"
+   },
+   "options": {}
+  },
+  "st7789": {
+   "channels": {
+    "csx": "片选信号",
+    "dcx": "时钟信号",
+    "sdo": "串行输出数据",
+    "wrx": "命令/数据"
+   },
+   "options": {}
+  },
+  "stepper_motor": {
+   "channels": {
+    "dir": "方向选择",
+    "step": "步进脉冲"
+   },
+   "options": {
+    "steps_per_mm": "每毫秒步数",
+    "unit": "单位"
+   }
+  },
+  "swd": {
+   "channels": {
+    "swclk": "主机时钟",
+    "swdio": "数据输入/输出"
+   },
+   "options": {
+    "strict_start": "开始解码前等待线路重置"
+   }
+  },
+  "swim": {
+   "channels": {
+    "swim": "SWIM信号"
+   },
+   "options": {
+    "debug": "调试"
+   }
+  },
+  "t55xx": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "coilfreq": "工作频率",
+    "em4100_decode": "EM4100 解码",
+    "start_gap": "起始间隙最小值",
+    "w_gap": "写入间隙最小值",
+    "w_one_max": "写入1最大值",
+    "w_one_min": "写入1最小值",
+    "w_zero_max": "写入0最大值",
+    "w_zero_min": "写入0最小值"
+   }
+  },
+  "tdm_audio": {
+   "channels": {
+    "clock": "数据位时钟",
+    "data": "串行数据",
+    "frame": "帧同步"
+   },
+   "options": {
+    "bps": "每个样本中数据位数",
+    "channels": "声道数",
+    "edge": "采样的时钟边沿",
+    "sampling edge": "采样边沿"
+   }
+  },
+  "timing": {
+   "channels": {
+    "data": "数据线"
+   },
+   "options": {
+    "avg_period": "平均周期",
+    "delta": "显示上次的增量",
+    "edge": "检测边沿"
+   }
+  },
+  "tlc5620": {
+   "channels": {
+    "clk": "串行接口时钟",
+    "data": "串行接口数据",
+    "ldac": "负载DAC",
+    "load": "串行接口负载控制"
+   },
+   "options": {
+    "vref_a": "参考电压 DACA(V)",
+    "vref_b": "参考电压 DACB(V)",
+    "vref_c": "参考电压 DACC(V)",
+    "vref_d": "参考电压 DACD(V)"
+   }
+  },
+  "usb_packet": {
+   "channels": {},
+   "options": {
+    "signalling": "信号发送"
+   }
+  },
+  "usb_power_delivery": {
+   "channels": {
+    "cc1": "配置通道1",
+    "cc2": "配置通道2"
+   },
+   "options": {
+    "fulltext": "数据包的全文解码"
+   }
+  },
+  "usb_signalling": {
+   "channels": {
+    "dm": "USB D-信号",
+    "dp": "USB D+信号"
+   },
+   "options": {
+    "signalling": "信号发送"
+   }
+  },
+  "wiegand": {
+   "channels": {
+    "d0": "数据0线",
+    "d1": "数据1线"
+   },
+   "options": {
+    "active": "数据线有效电平",
+    "bitwidth_ms": "以毫秒为单位的单个位宽"
+   }
+  },
+  "xy2-100": {
+   "channels": {
+    "clk": "时钟",
+    "data": "X、Y或Z轴数据",
+    "status": "X、Y或Z轴状态",
+    "sync": "同步"
+   },
+   "options": {}
+  },
+  "z80": {
+   "channels": {
+    "iorq": "I/O请求",
+    "m1": "机器周期 1",
+    "mreq": "内存请求",
+    "rd": "内存或I/O读取",
+    "wr": "内存或I/O写入"
+   },
+   "options": {}
+  }
+ },
+ "source": "DSView lang/cn/dec（GPLv3，DreamSourceLab）"
+}

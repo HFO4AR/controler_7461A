@@ -116,17 +116,6 @@ button:focus:not(:focus-visible) { outline: none; }
 
 .topbar-right { display: flex; align-items: center; gap: 10px; }
 
-.conn {
-  display: flex; align-items: center; gap: 8px;
-  height: 30px; padding: 0 12px 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--panel-2);
-  color: var(--ink-2); font-size: 12.5px;
-  transition: border-color var(--t-med), color var(--t-med);
-}
-.conn.is-offline { border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); color: var(--bad); }
-
 .led {
   position: relative;
   width: 8px; height: 8px; border-radius: 50%;
@@ -182,13 +171,11 @@ button:focus:not(:focus-visible) { outline: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- 布局 ---------- */
+/* 万用表页主体（外层 .dev-page 负责宽度与边距，与其他仪器页一致） */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 14px;
-  max-width: 1560px;
-  margin: 0 auto;
-  padding: 16px 20px 8px;
   align-items: start;
 }
 .main-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -1212,12 +1199,7 @@ kbd {
   font-family: var(--mono); font-size: 11.5px; text-align: center; color: var(--ink);
 }
 
-/* ---------- 页脚 / toast ---------- */
-.footer {
-  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  max-width: 1560px; margin: 0 auto; padding: 12px 20px 20px;
-  color: var(--muted); font-size: 11px;
-}
+/* ---------- toast ---------- */
 
 .toast-stack {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
@@ -1261,7 +1243,7 @@ kbd {
   .main-top { grid-template-columns: 1fr; }
 }
 @media (max-width: 980px) {
-  .layout { grid-template-columns: 1fr; padding: 12px; gap: 10px; }
+  .layout { grid-template-columns: 1fr; gap: 10px; }
   /* 单列时：读数/趋势 → 功能与量程 → 其余卡片 */
   .main-col, .side-col { display: contents; }
   .main-top { order: 0; }
@@ -1274,8 +1256,6 @@ kbd {
 @media (max-width: 640px) {
   .topbar { padding: 8px 12px; gap: 8px; }
   .topbar-right { gap: 6px; }
-  .conn #statusText { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #advOpen svg { display: none; }
   #helpOpen { display: none; }
   .two-col { grid-template-columns: 1fr; }
   .chart-wrap, .table-wrap { min-height: 240px; height: 240px; }

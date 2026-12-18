@@ -120,7 +120,7 @@ def t_history(args):
     seconds = _num(args.get("seconds"), 60)
     max_points = int(_num(args.get("max_points"), 500))
     data = http("GET", "/api/history", query={"seconds": seconds}, timeout=30)
-    samples = data.get("samples", [])
+    samples = [s for s in data.get("samples", []) if s["ctx"] == data["context_id"]]
     total = len(samples)
     if max_points > 0 and total > max_points:
         step = total / max_points

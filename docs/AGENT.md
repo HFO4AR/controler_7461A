@@ -143,3 +143,45 @@ curl -s localhost:7461/api/agent/measure -H 'Content-Type: application/json' -d 
 ## 安全
 
 这些接口**没有鉴权**。默认只监听 127.0.0.1，只有本机能访问。如果用 `HOST=0.0.0.0` 开放到局域网，同一网络里的任何人都能控制仪器，包括复位仪器（`rst`）。
+
+## 调试中心接口（示波器 / 信号源 / 逻辑分析仪 / 联合测量）
+
+调试中心的其它仪器目前只提供 HTTP 接口（MCP 工具仍只覆盖万用表）。所有接口返回 JSON，
+失败时为 `{"ok": false, "error": "...", "code": "..."}`；仪器被联合测量占用时返回 409。
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/center/devices` | 所有仪器状态（含万用表）与当前联合测量状态 |
+| `POST /api/center/devices/<id>/config` | 连接设置：`{"type": "lan"|"usb"|"sim", "host", "port", "usb_path", "autoconnect"}` |
+| `POST /api/center/devices/<id>/connect` · `/disconnect` | 连接 / 断开（id：`scope`、`awg`、`logic`；`dmm` 只支持 connect=重连） |
+| `POST /api/center/devices/<id>/scpi` | `{"command": ":TIMebase:SCALe?"}`，含 `?` 时返回 `reply` |
+| `GET /api/center/stream` | SSE 事件流：`devices`、`device`、`scope_settings`、`awg_settings`、`logic_capture`、`joint_*` |
+| `GET /api/scope/settings[?refresh=1]` · `POST /api/scope/settings` | 读 / 改示波器设置，如 `{"channels": {"1": {"scale": 0.5}}, "timebase": {"scale": 1e-3}}` |
+| `POST /api/scope/action` | `{"name": "run"|"stop"|"single"|"auto"|"normal"|"force"|"autoset"}` |
+| `GET /api/scope/waveform?channels=1,2&points=2000` | 波形（`t0`、`dt`、`values`）与软件测量值 |
+| `GET /api/scope/screenshot` | PNG 截图 |
+| `GET /api/awg/settings` · `POST /api/awg/channel/<1|2>` | 读 / 改信号源，如 `{"func": "SIN", "freq": 1000, "amp": 2, "output": true}` |
+| `POST /api/awg/sweep` · `/api/awg/burst` · `/api/awg/action` | 扫频、脉冲串、`align`/`trigger`/`all_off`/`local` |
+| `POST /api/logic/capture` · `GET /api/logic/capture` · `POST /api/logic/decode` | 逻辑分析仪采集、读取窗口、协议解码 |
+| `POST /api/joint/start` | `{"type": "bode"|"sweep"|"monitor", "params": {...}}` |
+| `GET /api/joint/state` · `POST /api/joint/stop` · `GET /api/joint/files` | 任务状态（含全部数据点）、停止、历史结果 |
+
+### CAN 分析仪（`can`）
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/can/scan` | 扫描 CANable / SocketCAN 设备，按自动识别的优先级排序（`kind`：`slcan`、`socketcan`、`hint`） |
+| `POST /api/can/use` | 使用某个设备并连接：`{"kind": "slcan", "path": "/dev/ttyACM0"}`、`{"kind": "socketcan", "iface": "can0"}`、`{"kind": "auto"}` 或 `{"kind": "sim"}` |
+| `GET /api/can/status` | 设备状态、统计（帧数、帧率、总线负载、控制器状态）、能力（可选比特率、是否支持 FD）、周期发送与记录状态 |
+| `POST /api/can/bus` | `{"bitrate": 500000, "fd": true, "data_bitrate": 2000000, "listen_only": false}`，重新打开接口 |
+| `POST /api/can/send` | `{"id": "123", "data": "11 22 33", "ext": false, "rtr": false, "dlc": 8, "fd": false, "brs": false, "repeat": 1}`，或 `{"frame": "123#112233"}` |
+| `GET /api/can/frames?since=<seq>&limit=5000` | 最近的帧，每帧 `[seq, t, dir, id, flags, dlc, data_hex, note]`；flags：1 扩展、2 远程、4 FD、8 BRS、16 ESI、32 错误帧 |
+| `GET /api/can/ids` | 按 ID 汇总：次数、平均周期、最新数据、各字节最近变化时刻 |
+| `POST /api/can/periodic` | 周期发送：`{"action": "add", "id": "100", "data": "01 02", "period_ms": 100, "counter": 0}`；`update`（`pid`、`enabled`、`period_ms`、`data`）、`remove`（`pid`）、`clear` |
+| `POST /api/can/record/start` · `/stop` · `GET /api/can/logs` | 记录为 candump `-l` 格式（`data/can/`） |
+| `GET /api/can/logs/<name>/download` · `POST /api/can/logs/<name>/delete` | 下载 / 删除记录 |
+| `POST /api/can/replay/start` · `/stop` | `{"name": "can_….log", "loop": false, "speed": 1, "dir": ""}`，`dir` 为 `R` 或 `T` 时只回放接收帧或只回放发送帧 |
+| `GET /api/can/export.csv` · `POST /api/can/clear` | 导出 / 清空内存中的帧 |
+
+SSE 事件：`can_frames`（每 0.15 s 推送一批新帧，每批最多 400 帧，超出的计入 `dropped`）、`can_stats`（每 0.5 s 一次）、`can_cleared`。
+终端接口 `POST /api/center/devices/can/scpi` 接受 `123#1122` 这样的帧；slcan 设备还接受原始命令，例如 `V`。

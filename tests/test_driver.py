@@ -82,6 +82,18 @@ class IoctlTests(unittest.TestCase):
         req = struct.pack("<BBHHH", 0xA1, 0xA0, 1, 0, 1) + struct.pack("<Q", 0)
         self.assertEqual(len(req), 16)
 
+    def test_resolve_device_path_by_vid(self):
+        from unittest.mock import patch
+        items = [
+            {"path": "/dev/usbtmc0", "vid": "1ab1", "pid": "0588", "vendor": "RIGOL", "product": "DG1022U"},
+            {"path": "/dev/usbtmc1", "vid": "1334", "pid": "0201", "vendor": "ADCMT", "product": "AD7461A"},
+        ]
+        with patch("instruments.transport.scan_usbtmc", return_value=items):
+            self.assertEqual(dmm.resolve_device_path(), "/dev/usbtmc1")
+        only_other = [items[0]]
+        with patch("instruments.transport.scan_usbtmc", return_value=only_other):
+            self.assertEqual(dmm.resolve_device_path(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,4 @@
-/* ADCMT 7461A 上位机前端 */
+/* ADCMT 7461A 万用表页（调试中心的一个页面） */
 (() => {
   'use strict';
 
@@ -382,16 +382,20 @@
     let text = dev.message || (st === 'online' ? '已连接' : '未连接');
     if (!state.serverOnline) { st = 'offline'; text = '服务器未连接'; }
     const led = $('statusLed');
-    led.className = 'led ' + (st === 'online' ? 'online'
+    led.className = 'led ' + (st === 'online' ? (state.sim ? 'online sim' : 'online')
       : st === 'connecting' ? 'connecting'
       : st === 'local' ? 'local' : 'offline');
-    setText('statusText', text);
-    $('connPill').classList.toggle('is-offline', st === 'offline');
-    $('connPill').title = text;
+    // 设备栏与其他仪器页一致：型号 / 厂商 · 连接方式 / 识别信息或状态
+    setText('statusText', st === 'online' && dev.idn ? `${dev.idn} · ${text}` : text);
+    if ($('statusText')) $('statusText').title = text;
+    setText('dmmConnText', 'ADCMT · ' + (state.sim ? '模拟器' : 'USB ' + (dev.device || 'USBTMC'))
+      + (dev.serial ? ` · SN ${dev.serial}` : ''));
+    const reconnect = $('dmmReconnect');
+    if (reconnect) {
+      reconnect.classList.toggle('btn-primary', st === 'offline' && state.serverOnline);
+      if (!reconnect.classList.contains('is-busy')) reconnect.disabled = !state.serverOnline || st === 'connecting';
+    }
     setText('deviceId', dev.idn || '—');
-    setText('serverInfo', dev.serial
-      ? `设备 ${dev.serial} · ${state.sim ? '模拟器' : '真机'}`
-      : (state.sim ? '模拟器' : ''));
 
     const offline = st !== 'online';
     $('readout').classList.toggle('offline', !hasData() || !state.serverOnline);
@@ -946,7 +950,6 @@
     const prev = {
       instrument: { ...state.instrument },
       config: { ...state.config },
-      samples: state.samples,
       latest: state.latest,
       stats: state.stats,
       alarm: state.alarm,
@@ -962,7 +965,6 @@
     if (needExitShunt) {
       state.config = { ...state.config, display_mode: 'voltage' };
     }
-    state.samples = [];
     state.latest = null;
     state.alarm = 'off';
     state.stats = {
@@ -1001,7 +1003,6 @@
       if (token !== state.switchSeq) return;
       state.instrument = prev.instrument;
       state.config = prev.config;
-      state.samples = prev.samples;
       state.latest = prev.latest;
       state.stats = prev.stats;
       state.alarm = prev.alarm;
@@ -1457,7 +1458,6 @@
     if (d.stats && !state.switching) state.stats = d.stats;
     if (typeof d.context_id === 'number' && d.context_id !== state.contextId) {
       state.contextId = d.context_id;
-      state.samples = [];
       state.latest = null;
       state.lastSeq = 0;
       state.view = { live: true, start: 0, end: 0 };
@@ -1484,7 +1484,7 @@
     applyState(d);
     state.contextId = d.context_id;
     state.samples = Array.isArray(d.samples) ? d.samples.slice() : [];
-    state.latest = state.samples.length ? state.samples[state.samples.length - 1] : null;
+    state.latest = state.samples.at(-1)?.ctx === state.contextId ? state.samples.at(-1) : null;
     state.lastSeq = state.latest ? state.latest.seq : 0;
     chart.dirty = true;
     if (state.latest) renderReadout(state.latest);
@@ -1492,21 +1492,21 @@
   }
 
   function onSample(s) {
+    state.samples.push(s);
+    if (state.samples.length > 60000) state.samples.splice(0, state.samples.length - 60000);
+    chart.dirty = true;
     if (state.switching) {
       const target = state.instrument.function;
       const mismatch = s.fn && target && s.fn !== target;
       const stale = s.ctx === state.contextId && !s.fn;
-      if (mismatch || stale) return;   // 切换过程中丢弃旧功能的数据
+      if (mismatch || stale) return;   // 旧功能只记入历史
     }
     if (s.ctx !== state.contextId) {
       state.contextId = s.ctx;
-      state.samples = [];
       state.view = { live: true, start: 0, end: 0 };
       setZoomUI();
       chart.dirty = true;
     }
-    state.samples.push(s);
-    if (state.samples.length > 60000) state.samples.splice(0, state.samples.length - 60000);
     state.latest = s;
     state.lastSeq = s.seq;
     state.alarm = s.alarm;
@@ -1554,7 +1554,7 @@
     }
     let firstT = null;
     for (const s of state.samples) {
-      if (s.ctx === state.contextId) { firstT = s.t; break; }
+      if (s.u === baseUnit()) { firstT = s.t; break; }
     }
     const tMin = firstT !== null ? Math.min(firstT, latestT - 1) : latestT - 60;
     return { tMin, tMax: Math.max(latestT, tMin + 1), free: false };
@@ -1562,7 +1562,7 @@
 
   function oldestLoadedT() {
     for (const s of state.samples) {
-      if (s.ctx === state.contextId) return s.t;
+      if (s.u === baseUnit()) return s.t;
     }
     return Infinity;
   }
@@ -1585,7 +1585,7 @@
       const map = new Map(state.samples.map(s => [s.seq, s]));
       for (const s of d.samples || []) map.set(s.seq, s);
       state.samples = [...map.values()].sort((a, b) => a.seq - b.seq);
-      state.latest = state.samples.length ? state.samples[state.samples.length - 1] : null;
+      state.latest = state.samples.at(-1)?.ctx === state.contextId ? state.samples.at(-1) : null;
       chart.dirty = true;
     } catch (_) { /* 忽略历史拉取失败 */ }
   }
@@ -1887,7 +1887,7 @@
     const arr = state.samples;
     const startIdx = lowerBound(arr, tMin);
     const endIdx = lowerBound(arr, tMax + 1e-9);
-    let pts = arr.slice(startIdx, endIdx);
+    const pts = arr.slice(startIdx, endIdx).filter(p => p.u === unit);
     if (!pts.length) {
       emptyEl.textContent = dom.free ? '该时间段没有数据（拖动或缩小查看）'
         : (isOnline() ? '等待数据…' : '设备未连接');
@@ -2024,9 +2024,9 @@
         continue;
       }
       const x = xOf(p.t), y = yOf(p.d);
-      if (prev === null || p.t - prev > gap || !cur) { cur = []; segs.push(cur); }
+      if (prev === null || p.ctx !== prev.ctx || p.t - prev.t > gap || !cur) { cur = []; segs.push(cur); }
       cur.push(x, y);
-      prev = p.t;
+      prev = p;
     }
 
     // 面积渐变填充
@@ -2111,6 +2111,11 @@
 
   function chartTick() {
     const now = performance.now();
+    if (document.body.dataset.view && document.body.dataset.view !== 'dmm') {
+      // 调试中心的其它页面：万用表页不可见，跳过重绘（数据照常接收）
+      setTimeout(() => requestAnimationFrame(chartTick), 250);
+      return;
+    }
     if (state.activityPending && now - (chart.lastBlink || 0) >= 140 && !document.hidden) {
       state.activityPending = false;
       chart.lastBlink = now;
@@ -2151,7 +2156,7 @@
     $('sampleTable').innerHTML = rows.length ? rows.join('')
       : '<tr><td colspan="3" style="color:var(--muted)">暂无数据</td></tr>';
   }
-  setInterval(renderTable, 500);
+  setInterval(() => { if (!document.body.dataset.view || document.body.dataset.view === 'dmm') renderTable(); }, 500);
 
   function setView(view) {
     state.tableOpen = view === 'table';
@@ -2852,6 +2857,7 @@
     }
     if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
     if (!$('confirmLayer').classList.contains('hidden')) return;
+    if (document.body.dataset.view !== 'dmm') return;   // 调试中心：只在万用表页响应
     const k = e.key;
     if (k === '?' ) { setLayer('helpLayer', $('helpLayer').classList.contains('hidden')); e.preventDefault(); return; }
     if (advIsOpen() || !$('helpLayer').classList.contains('hidden')) return;

@@ -20,7 +20,7 @@ class AppTests(unittest.TestCase):
         appmod.SETTINGS_FILE = base / "settings.json"
         appmod.LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-        cls.flask_app = appmod.build(sim=True)
+        cls.flask_app = appmod.build(sim=True, lab_sim=True)
         cls.client = cls.flask_app.test_client()
         time.sleep(0.4)
 
@@ -125,7 +125,7 @@ class AppTests(unittest.TestCase):
         time.sleep(0.3)
         d = self.json(self.client.get("/api/history?seconds=60"))
         self.assertGreater(len(d["samples"]), 0)
-        self.assertTrue(all(s["ctx"] == d["context_id"] for s in d["samples"]))
+        self.assertEqual(d["samples"][-1]["ctx"], d["context_id"])
 
     def test_logging_and_download(self):
         self.assertEqual(self.client.post("/api/log/start", json={}).status_code, 200)
@@ -221,12 +221,20 @@ class AppTests(unittest.TestCase):
         self.assertEqual(samples[-1]["u"], "Ω")
         self.assertIsNone(samples[-1]["i"])
 
+        resistance = samples[-1]
+
         # 直接电流：单位 A
         self.assertEqual(self.client.post(
             "/api/control", json={"action": "function", "value": "DCI"}).status_code, 200)
         time.sleep(0.25)
         st = self.json(self.client.get("/api/state"))
         self.assertEqual(st["stats"]["unit"], "A")
+
+        for seconds in (0, 5):
+            history = self.json(self.client.get(f"/api/history?seconds={seconds}"))
+            self.assertIn(resistance, history["samples"])
+            self.assertNotEqual(resistance["ctx"], history["context_id"])
+        self.assertIn(resistance, appmod.hub().snapshot_payload()["samples"])
 
         # 分流电流：DCV + R，显示 A，I = V / R
         self.assertEqual(self.client.post(

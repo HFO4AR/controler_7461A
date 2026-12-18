@@ -33,6 +33,34 @@ LOG = logging.getLogger("dmm7461a")
 
 DEVICE_PATH = "/dev/usbtmc0"
 
+
+def resolve_device_path() -> str:
+    """选择万用表的 usbtmc 节点。
+
+    优先使用环境变量 DMM_DEVICE；否则在 sysfs 里优先匹配 ADCMT（VID 1334），
+    其次找不是鼎阳/普源（示波器、信号源）的 USBTMC 设备；都没有时退回 /dev/usbtmc0。
+    """
+    env = os.environ.get("DMM_DEVICE", "").strip()
+    if env:
+        return env
+    try:
+        from instruments.transport import ADCMT_VIDS, VENDORS, scan_usbtmc
+        items = scan_usbtmc()
+        for item in items:
+            if item["vid"] in ADCMT_VIDS:
+                return item["path"]
+        other_vendors = set(VENDORS) - set(ADCMT_VIDS)
+        for item in items:
+            if item["vid"] and item["vid"] not in other_vendors:
+                return item["path"]
+        # 识别到的节点全是鼎阳/普源（示波器、信号源）时不能退回 usbtmc0，
+        # 否则万用表会抢占它们的节点（发 CLEAR/REN/H1/*IDN?），导致对方应答超时
+        if items and all(item["vid"] in other_vendors for item in items):
+            return ""
+    except Exception:  # noqa: BLE001
+        LOG.debug("扫描 usbtmc 失败", exc_info=True)
+    return DEVICE_PATH
+
 # ---------------------------------------------------------------------------
 # ioctl 常量（<linux/usb/tmc.h>）
 # ---------------------------------------------------------------------------
@@ -347,7 +375,9 @@ class _StateMixin:
 # 真实设备
 # ---------------------------------------------------------------------------
 class DMM7461A(_StateMixin):
-    def __init__(self, device: str = DEVICE_PATH, on_sample=None, on_status=None):
+    def __init__(self, device: str | None = None, on_sample=None, on_status=None):
+        self._auto_path = device is None
+        device = device or resolve_device_path()
         self._init_state(device)
         self._on_sample = on_sample
         self._on_status = on_status
@@ -699,6 +729,14 @@ class DMM7461A(_StateMixin):
         self._enter_local_locked(self.RELEASED_MESSAGE)
 
     def _dev_path(self) -> str:
+        # 多台 USBTMC 仪器同时接入时节点号可能随插拔变化，每次打开前重新识别
+        if self._auto_path:
+            path = resolve_device_path()
+            if not path:
+                raise DeviceOffline("未发现 7461A（USB 上只有示波器/信号源）")
+            if path != self.snapshot()["device"]:
+                self._apply(device=path)
+            return path
         return self.snapshot()["device"]
 
     def _close_fd(self):
@@ -1082,6 +1120,13 @@ class SimulatedDMM(_StateMixin):
             else:
                 base = 0.0187214 + 0.006 * __import__("math").sin(2 * 3.141592653589793 * 0.12 * t)
                 noise = (__import__("random").random() - 0.5) * 0.0004
+                try:                                  # 晶体管测试虚拟夹具
+                    from instruments.bench import BENCH
+                    fxv = BENCH.fixture_dmm(fn) if BENCH.fixture is not None else None
+                except ImportError:
+                    fxv = None
+                if fxv is not None:
+                    base, noise = fxv, (__import__("random").random() - 0.5) * abs(fxv) * 2e-5
                 value = base + noise
                 sample = {"t": time.time(), "mono": time.monotonic(), "v": value, "ol": False,
                           "tag": {"DCV": "DCV_"}.get(fn), "raw": f"{value:+.7E}"}
@@ -1225,7 +1270,7 @@ class SimulatedDMM(_StateMixin):
 def create_dmm(sim: bool = False, on_sample=None, on_status=None):
     if sim:
         return SimulatedDMM(on_sample=on_sample, on_status=on_status)
-    return DMM7461A(DEVICE_PATH, on_sample=on_sample, on_status=on_status)
+    return DMM7461A(None, on_sample=on_sample, on_status=on_status)
 
 
 # ---------------------------------------------------------------------------
